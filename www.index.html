@@ -1,0 +1,860 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faizan Khokhar Orange Mobile — Accessories & Sales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Custom dark orange & black retail aesthetics */
+        html { scroll-behavior: smooth; }
+        body { background-color: #0a0a0a; color: #f5f5f5; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .card-pro {
+            background: linear-gradient(180deg, #161616 0%, #111111 100%);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+        }
+        .cat-active {
+            border-color: #f97316 !important;
+            box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.65), 0 10px 24px rgba(249, 115, 22, 0.2);
+            background: linear-gradient(180deg, #241305 0%, #141414 100%);
+        }
+        #cart-drawer, #cart-backdrop {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+        }
+        @keyframes toastSlide {
+            from { transform: translateY(14px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-anim { animation: toastSlide 0.2s ease-out forwards; }
+        @keyframes lockShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-7px); }
+            80% { transform: translateX(7px); }
+        }
+        .lock-shake { animation: lockShake 0.36s ease-in-out; }
+    </style>
+</head>
+<body class="bg-[#0a0a0a] text-gray-100 min-h-screen pb-24 selection:bg-brand-500 selection:text-black">
+
+    <!-- Lock Screen Overlay (Shown by default until unlocked) -->
+    <div id="lock-screen" class="fixed inset-0 z-[100] bg-[#070707] flex items-center justify-center p-4 overflow-y-auto">
+        <div id="lock-card" class="w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#17120d] via-[#101010] to-[#0a0a0a] border border-brand-500/45 shadow-[0_24px_70px_rgba(0,0,0,0.9)] p-6 space-y-5">
+            <div class="text-center space-y-2">
+                <div class="mx-auto w-14 h-14 rounded-2xl bg-brand-500 text-black font-black text-xl flex items-center justify-center shadow-[0_0_24px_rgba(249,115,22,0.5)]">
+                    FK
+                </div>
+                <div class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-400 bg-brand-500/15 border border-brand-500/35 px-2.5 py-0.5 rounded-full">
+                    🔒 Shop App Lock
+                </div>
+                <h2 class="text-lg font-black text-white tracking-tight">Faizan Khokhar Orange Mobile</h2>
+                <p id="lock-subtitle" class="text-xs text-gray-400">Enter your 4-digit PIN to unlock</p>
+            </div>
+
+            <!-- 4-Digit PIN Dots -->
+            <div id="pin-dots" class="flex items-center justify-center gap-3.5 py-1" aria-label="PIN indicator">
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-brand-500/50 bg-transparent transition"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-brand-500/50 bg-transparent transition"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-brand-500/50 bg-transparent transition"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-brand-500/50 bg-transparent transition"></span>
+            </div>
+
+            <!-- First-Time Default Password Helper -->
+            <div id="first-time-pin-banner" class="rounded-2xl bg-[#1a1005] border border-brand-500/40 p-3 flex items-center justify-between gap-2.5">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-extrabold text-brand-400">First Time Setup</p>
+                    <p class="text-[11px] text-gray-300">Default PIN: <span class="font-mono font-black text-white">1234</span></p>
+                </div>
+                <button
+                    type="button"
+                    onclick="useDefaultPin()"
+                    class="flex-shrink-0 bg-brand-500 hover:bg-brand-600 active:scale-95 text-black font-extrabold text-[11px] px-3 py-1.5 rounded-xl transition"
+                >
+                    Use Default 1234
+                </button>
+            </div>
+
+            <p id="lock-error" class="hidden text-center text-xs font-bold text-red-400"></p>
+
+            <!-- Numeric Keypad -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <button type="button" onclick="appendPinDigit('1')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">1</button>
+                <button type="button" onclick="appendPinDigit('2')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">2</button>
+                <button type="button" onclick="appendPinDigit('3')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">3</button>
+                <button type="button" onclick="appendPinDigit('4')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">4</button>
+                <button type="button" onclick="appendPinDigit('5')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">5</button>
+                <button type="button" onclick="appendPinDigit('6')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">6</button>
+                <button type="button" onclick="appendPinDigit('7')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">7</button>
+                <button type="button" onclick="appendPinDigit('8')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">8</button>
+                <button type="button" onclick="appendPinDigit('9')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">9</button>
+                <button type="button" onclick="clearPinInput()" class="h-12 rounded-2xl bg-[#121212] hover:bg-[#1e1e1e] border border-[#252525] text-gray-300 font-bold text-xs transition">Clear</button>
+                <button type="button" onclick="appendPinDigit('0')" class="h-12 rounded-2xl bg-[#161616] hover:bg-[#222222] active:scale-95 border border-[#2a2a2a] text-white font-black text-base transition">0</button>
+                <button type="button" onclick="backspacePinDigit()" aria-label="Backspace" class="h-12 rounded-2xl bg-[#121212] hover:bg-[#1e1e1e] border border-[#252525] text-brand-400 font-black text-base transition">⌫</button>
+            </div>
+
+            <button
+                type="button"
+                onclick="submitPinUnlock()"
+                class="w-full bg-brand-500 hover:bg-brand-600 active:scale-[0.99] text-black font-black text-sm py-3 rounded-2xl transition shadow-[0_8px_24px_rgba(249,115,22,0.35)]"
+            >
+                Unlock Shop
+            </button>
+        </div>
+    </div>
+
+    <!-- Change PIN Modal -->
+    <div id="change-pin-modal" onclick="handleChangePinBackdrop(event)" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="w-full max-w-sm bg-[#101010] border border-brand-500/45 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-4 py-3 bg-[#000000] border-b border-[#222222]">
+                <h3 class="text-sm font-extrabold text-white">Change Shop PIN</h3>
+                <button type="button" onclick="closeChangePinModal()" aria-label="Close Change PIN Modal" class="w-8 h-8 rounded-xl bg-[#1a1a1a] hover:bg-[#262626] text-gray-300 hover:text-white flex items-center justify-center transition">✕</button>
+            </div>
+            <form onsubmit="saveNewPin(event)" class="p-4 space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-300 mb-1">Current PIN</label>
+                    <input id="current-pin-input" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="1234" class="w-full bg-[#151515] text-white text-xs px-3 py-2.5 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-300 mb-1">New 4-Digit PIN</label>
+                    <input id="new-pin-input" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="4 digits" class="w-full bg-[#151515] text-white text-xs px-3 py-2.5 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-300 mb-1">Confirm New PIN</label>
+                    <input id="confirm-pin-input" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="Repeat 4 digits" class="w-full bg-[#151515] text-white text-xs px-3 py-2.5 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                </div>
+                <p id="change-pin-error" class="hidden text-xs text-red-400 font-semibold"></p>
+                <div class="flex items-center gap-2 pt-1">
+                    <button type="button" onclick="closeChangePinModal()" class="flex-1 bg-[#1a1a1a] hover:bg-[#262626] text-gray-200 font-bold text-xs py-2.5 rounded-xl transition">Cancel</button>
+                    <button type="submit" class="flex-1 bg-brand-500 hover:bg-brand-600 text-black font-extrabold text-xs py-2.5 rounded-xl transition">Save PIN</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[70] pointer-events-none"></div>
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-40 bg-[#000000]/95 backdrop-blur-md border-b border-brand-500/30">
+        <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex items-center justify-between gap-2.5">
+            <!-- Brand Identity -->
+            <button type="button" onclick="scrollToTop()" class="flex items-center gap-2.5 text-left group min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-brand-500 text-black font-black text-lg flex items-center justify-center shadow-[0_0_18px_rgba(249,115,22,0.45)] flex-shrink-0">
+                    FK
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-sm sm:text-base font-black text-white tracking-tight truncate">Faizan Khokhar</span>
+                        <span class="text-[10px] font-extrabold uppercase bg-brand-500 text-black px-1.5 py-0.5 rounded-md flex-shrink-0">Orange</span>
+                    </div>
+                    <p class="text-[11px] text-orange-300/90 font-semibold truncate">Mobile • WA: 0322-8485718</p>
+                </div>
+            </button>
+
+            <!-- Header Actions -->
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button
+                    type="button"
+                    onclick="openChangePinModal()"
+                    class="hidden md:inline-flex items-center gap-1 bg-[#141414] hover:bg-[#1f1f1f] text-gray-200 border border-[#2c2c2c] font-bold text-xs px-2.5 py-2 rounded-xl transition"
+                >
+                    <span>🔑</span>
+                    <span>PIN</span>
+                </button>
+                <button
+                    type="button"
+                    onclick="lockApp()"
+                    aria-label="Lock App"
+                    class="flex items-center gap-1 bg-[#141414] hover:bg-[#1f1f1f] text-brand-400 border border-brand-500/40 font-bold text-xs px-2.5 py-2 rounded-xl transition"
+                >
+                    <span>🔒</span>
+                    <span class="hidden sm:inline">Lock</span>
+                </button>
+                <button
+                    type="button"
+                    onclick="openAddModal()"
+                    class="flex items-center gap-1.5 bg-brand-500 hover:bg-brand-600 active:scale-95 text-black font-extrabold text-xs px-3 py-2 rounded-xl transition shadow-[0_0_14px_rgba(249,115,22,0.35)]"
+                >
+                    <span>+</span>
+                    <span class="hidden sm:inline">Add Product</span>
+                </button>
+                <button
+                    type="button"
+                    onclick="openCartDrawer()"
+                    aria-label="Open Cart"
+                    class="relative flex items-center gap-1.5 bg-[#141414] hover:bg-[#1f1f1f] text-white border border-brand-500/40 font-bold text-xs px-3 py-2 rounded-xl transition"
+                >
+                    <span>🛒</span>
+                    <span class="hidden sm:inline">Cart</span>
+                    <span id="header-cart-badge" class="bg-brand-500 text-black text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Search & Synced Horizontal Category Filter Bar -->
+        <div class="border-t border-[#1d1d1d] bg-[#070707]">
+            <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col gap-2">
+                <div class="relative">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-500 text-sm pointer-events-none">🔍</span>
+                    <input
+                        id="search-input"
+                        type="text"
+                        oninput="handleSearchInput(this.value)"
+                        placeholder="Search chargers, MagSafe covers, earbuds, routers, TV boxes..."
+                        class="w-full bg-[#141414] text-white placeholder-gray-500 text-xs sm:text-sm pl-9 pr-9 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none transition"
+                    >
+                    <button
+                        id="clear-search-btn"
+                        type="button"
+                        onclick="clearSearch()"
+                        aria-label="Clear search"
+                        class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-brand-500 text-xs font-bold px-1.5 py-0.5"
+                    >
+                        ✕
+                    </button>
+                </div>
+                <div id="category-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Storefront Content -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-4">
+
+        <!-- Hero Strip -->
+        <section class="mb-4 rounded-2xl bg-gradient-to-r from-[#1f0f02] via-[#141414] to-[#0e0e0e] border border-brand-500/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-400 bg-brand-500/15 border border-brand-500/35 px-2.5 py-0.5 rounded-full">
+                    ⚡ Total Orange Retail Desk
+                </span>
+                <h1 class="text-lg sm:text-2xl font-black text-white mt-1.5 tracking-tight">
+                    Faizan Khokhar Orange Mobile
+                </h1>
+                <p class="text-xs text-gray-300 mt-0.5">
+                    56+ accessories across 14 categories • Direct WhatsApp orders &amp; JazzCash/Online receipts to <span class="text-brand-400 font-bold">0322-8485718</span>
+                </p>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button
+                    type="button"
+                    onclick="openCustomerSaleModal()"
+                    class="bg-[#161616] hover:bg-[#222222] text-orange-300 border border-brand-500/40 font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition"
+                >
+                    💵 Customer Sale
+                </button>
+                <button
+                    type="button"
+                    onclick="openShopOutsModal()"
+                    class="bg-brand-500 hover:bg-brand-600 text-black font-extrabold text-xs px-3.5 py-2.5 rounded-xl transition"
+                >
+                    📤 Shop Outs
+                </button>
+            </div>
+        </section>
+
+        <!-- Prominent Shop by Category (14) Grid -->
+        <section id="all-categories-showcase" class="mb-6 scroll-mt-40">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Shop by Category</h2>
+                    <span class="text-[11px] font-extrabold bg-brand-500/15 text-brand-400 border border-brand-500/40 px-2.5 py-0.5 rounded-full">14</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1 sm:w-56">
+                        <input
+                            id="category-search-input"
+                            type="text"
+                            oninput="filterCategories(this.value)"
+                            placeholder="Filter 14 categories..."
+                            class="w-full bg-[#141414] text-white placeholder-gray-500 text-xs pl-3 pr-7 py-1.5 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none transition"
+                        >
+                        <button
+                            id="clear-category-search-btn"
+                            type="button"
+                            onclick="filterCategories('')"
+                            aria-label="Clear category filter"
+                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-brand-500 text-[11px] font-bold"
+                        >
+                            ✕
+                        </button>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="selectCategory('All', true)"
+                        class="text-xs font-extrabold text-black bg-brand-500 hover:bg-brand-600 px-3 py-1.5 rounded-xl transition flex-shrink-0"
+                    >
+                        All 14
+                    </button>
+                </div>
+            </div>
+            <div id="category-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+        </section>
+
+        <!-- Catalog Header & Filter Controls -->
+        <div id="products-anchor" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3.5 scroll-mt-40">
+            <div class="flex items-center gap-2.5">
+                <h2 id="section-title" class="text-base sm:text-lg font-extrabold text-white tracking-tight">All Accessories</h2>
+                <span id="product-count" class="text-xs font-bold text-brand-400 bg-[#1a0d00] border border-brand-500/40 px-2.5 py-0.5 rounded-full">0 items</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <select
+                    id="stock-filter"
+                    onchange="handleFilterChange()"
+                    aria-label="Filter by stock status"
+                    class="bg-[#141414] text-gray-200 text-xs font-semibold px-3 py-1.5 rounded-xl border border-[#2c2c2c] focus:border-brand-500 outline-none"
+                >
+                    <option value="ALL">All Stock</option>
+                    <option value="In Stock">In Stock</option>
+                    <option value="Low Stock">Low Stock</option>
+                    <option value="Out of Stock">Out of Stock</option>
+                </select>
+                <select
+                    id="sort-filter"
+                    onchange="handleFilterChange()"
+                    aria-label="Sort products"
+                    class="bg-[#141414] text-gray-200 text-xs font-semibold px-3 py-1.5 rounded-xl border border-[#2c2c2c] focus:border-brand-500 outline-none"
+                >
+                    <option value="default">Sort: Featured</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                    <option value="name-asc">Name: A–Z</option>
+                </select>
+                <button
+                    type="button"
+                    onclick="openAddModal()"
+                    class="text-xs font-extrabold text-black bg-brand-500 hover:bg-brand-600 px-3 py-1.5 rounded-xl transition"
+                >
+                    + Add Item
+                </button>
+                <button
+                    type="button"
+                    onclick="resetCatalog()"
+                    class="text-xs font-bold text-gray-300 hover:text-brand-500 bg-[#141414] border border-[#2e2e2e] px-2.5 py-1.5 rounded-xl transition"
+                >
+                    Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Products Grid -->
+        <section id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"></section>
+
+        <!-- Footer -->
+        <footer class="mt-10 pt-5 border-t border-[#1e1e1e] text-center text-xs text-gray-400 space-y-2">
+            <p class="font-bold text-white">Faizan Khokhar Orange Mobile</p>
+            <p>WhatsApp Orders &amp; JazzCash/Online Desk: <span class="text-brand-400 font-bold">0322-8485718</span></p>
+            <div class="flex items-center justify-center gap-2 pt-1">
+                <button type="button" onclick="openChangePinModal()" class="text-[11px] font-bold text-gray-300 hover:text-brand-400 bg-[#141414] border border-[#282828] px-3 py-1 rounded-xl transition">Change PIN</button>
+                <button type="button" onclick="lockApp()" class="text-[11px] font-bold text-brand-400 hover:text-orange-300 bg-[#181008] border border-brand-500/40 px-3 py-1 rounded-xl transition">Lock App</button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Slide-out Cart Drawer -->
+    <div
+        id="cart-backdrop"
+        onclick="closeCartDrawer()"
+        class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 opacity-0 pointer-events-none"
+    ></div>
+    <aside
+        id="cart-drawer"
+        class="fixed top-0 right-0 h-full w-full max-w-md bg-[#0f0f0f] border-l border-brand-500/30 z-50 flex flex-col translate-x-full shadow-2xl"
+    >
+        <div class="flex items-center justify-between px-4 py-3.5 bg-[#000000] border-b border-[#222222]">
+            <div class="flex items-center gap-2">
+                <span class="text-brand-500 text-lg">🛒</span>
+                <h3 class="text-base font-extrabold text-white">Your Cart</h3>
+                <span id="drawer-cart-count" class="text-[11px] font-bold bg-brand-500 text-black px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <button
+                type="button"
+                onclick="closeCartDrawer()"
+                aria-label="Close Cart"
+                class="w-9 h-9 rounded-xl bg-[#1a1a1a] hover:bg-[#262626] text-gray-300 hover:text-white flex items-center justify-center transition"
+            >
+                ✕
+            </button>
+        </div>
+
+        <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+
+        <div class="p-4 bg-[#080808] border-t border-[#222222] space-y-2.5">
+            <div class="flex items-center justify-between text-sm">
+                <span class="text-gray-400 font-semibold">Subtotal</span>
+                <span id="cart-subtotal" class="text-base font-black text-brand-500">PKR 0</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                    id="checkout-name"
+                    type="text"
+                    placeholder="Customer Name"
+                    class="bg-[#141414] text-white placeholder-gray-500 text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none"
+                >
+                <input
+                    id="checkout-phone"
+                    type="tel"
+                    placeholder="Phone (03xx-xxxxxxx)"
+                    class="bg-[#141414] text-white placeholder-gray-500 text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none"
+                >
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select
+                    id="checkout-payment"
+                    onchange="toggleCartRefField()"
+                    class="bg-[#141414] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none"
+                >
+                    <option value="Cash">Cash</option>
+                    <option value="JazzCash">JazzCash</option>
+                    <option value="EasyPaisa">EasyPaisa</option>
+                    <option value="Online Transfer">Online Transfer</option>
+                    <option value="WhatsApp COD">WhatsApp COD</option>
+                </select>
+                <input
+                    id="checkout-ref"
+                    type="text"
+                    placeholder="Txn / Ref ID (for online)"
+                    class="hidden bg-[#141414] text-white placeholder-gray-500 text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none"
+                >
+            </div>
+            <p id="cart-error" class="hidden text-xs text-red-400 font-semibold"></p>
+            <button
+                type="button"
+                onclick="checkoutWhatsApp()"
+                class="w-full bg-brand-500 hover:bg-brand-600 active:scale-[0.99] text-black font-black text-sm py-3 rounded-xl transition shadow-[0_6px_20px_rgba(249,115,22,0.35)]"
+            >
+                Order on WhatsApp (0322-8485718)
+            </button>
+        </div>
+    </aside>
+
+    <!-- 6-Tab Fixed Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#000000] border-t border-brand-500/30 shadow-[0_-4px_20px_rgba(0,0,0,0.85)]">
+        <div class="max-w-xl mx-auto grid grid-cols-6 h-16">
+            <button type="button" onclick="scrollToTop()" class="flex flex-col items-center justify-center text-brand-500 hover:text-orange-400 transition">
+                <span class="text-base leading-none">🏠</span>
+                <span class="text-[10px] font-bold mt-1">Home</span>
+            </button>
+            <button type="button" onclick="scrollToCategories()" class="flex flex-col items-center justify-center text-gray-300 hover:text-brand-500 transition">
+                <span class="text-base leading-none">▦</span>
+                <span class="text-[10px] font-semibold mt-1">Categories</span>
+            </button>
+            <button type="button" onclick="openAddModal()" class="flex flex-col items-center justify-center text-gray-300 hover:text-brand-500 transition">
+                <span class="text-base leading-none">➕</span>
+                <span class="text-[10px] font-semibold mt-1">Add</span>
+            </button>
+            <button type="button" onclick="openCustomerSaleModal()" class="relative flex flex-col items-center justify-center text-gray-300 hover:text-brand-500 transition">
+                <span class="relative text-base leading-none">
+                    💵
+                    <span id="nav-customer-sales-badge" class="hidden -top-1.5 -right-3 absolute bg-brand-500 text-black text-[9px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+                </span>
+                <span class="text-[10px] font-semibold mt-1 truncate max-w-full px-0.5">Sale</span>
+            </button>
+            <button type="button" onclick="openShopOutsModal()" class="relative flex flex-col items-center justify-center text-gray-300 hover:text-brand-500 transition">
+                <span class="relative text-base leading-none">
+                    📤
+                    <span id="nav-shop-outs-badge" class="hidden -top-1.5 -right-3 absolute bg-brand-500 text-black text-[9px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+                </span>
+                <span class="text-[10px] font-semibold mt-1 truncate max-w-full px-0.5">Shop Outs</span>
+            </button>
+            <button type="button" onclick="openCartDrawer()" class="relative flex flex-col items-center justify-center text-gray-300 hover:text-brand-500 transition">
+                <span class="relative text-base leading-none">
+                    🛒
+                    <span id="nav-cart-badge" class="hidden -top-1.5 -right-3 absolute bg-brand-500 text-black text-[9px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+                </span>
+                <span class="text-[10px] font-semibold mt-1">Cart</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Quick View Modal -->
+    <div id="quick-view-modal" onclick="handleQuickViewBackdrop(event)" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md bg-[#111111] border border-brand-500/40 rounded-3xl overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-4 py-3 bg-[#000000] border-b border-[#222222]">
+                <span id="qv-category-pill" class="inline-flex items-center gap-1.5 bg-brand-500/15 text-brand-400 border border-brand-500/40 text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">Category</span>
+                <button type="button" onclick="closeQuickView()" aria-label="Close Quick View" class="w-8 h-8 rounded-xl bg-[#1a1a1a] hover:bg-[#262626] text-gray-300 hover:text-white flex items-center justify-center transition">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="qv-icon" class="w-full h-36 rounded-2xl bg-[#0b0b0b] border border-[#222222] flex items-center justify-center text-6xl">📱</div>
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 id="qv-name" class="text-lg font-black text-white">Product Name</h3>
+                        <span id="qv-stock" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">In Stock</span>
+                    </div>
+                    <p id="qv-spec" class="text-xs text-gray-400 mt-1"></p>
+                    <p id="qv-sku" class="text-[10px] font-mono text-orange-300/80 mt-1"></p>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t border-[#222222]">
+                    <span id="qv-price" class="text-xl font-black text-brand-500">PKR 0</span>
+                    <button id="qv-add-btn" type="button" class="bg-brand-500 hover:bg-brand-600 text-black font-extrabold text-xs px-5 py-2.5 rounded-xl transition">
+                        + Add to Cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="add-product-modal" onclick="handleAddProductBackdrop(event)" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+        <div class="w-full max-w-xl bg-[#0f0f0f] border border-brand-500/40 rounded-2xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between px-4 py-3.5 bg-[#000000] border-b border-[#222222]">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white">Add New Product</h3>
+                    <p class="text-[10px] text-gray-400">Live retail preview • Profit &amp; margin calculator • localStorage</p>
+                </div>
+                <button type="button" onclick="closeAddModal()" aria-label="Close Add Product Modal" class="w-8 h-8 rounded-xl bg-[#1a1a1a] hover:bg-[#262626] text-gray-300 hover:text-white flex items-center justify-center transition">✕</button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-3.5">
+                <!-- Live Preview Card -->
+                <div class="bg-[#141414] border border-brand-500/30 rounded-2xl p-3 flex items-center gap-3">
+                    <div id="preview-icon" class="w-14 h-14 rounded-xl bg-[#0b0b0b] border border-[#262626] flex items-center justify-center text-3xl flex-shrink-0">🔌</div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5">
+                            <span id="preview-category" class="text-[10px] font-extrabold text-brand-400 bg-brand-500/15 border border-brand-500/30 px-2 py-0.5 rounded-full truncate">Chargers</span>
+                            <span id="preview-stock" class="text-[10px] font-bold text-emerald-300">In Stock</span>
+                        </div>
+                        <p id="preview-name" class="text-sm font-extrabold text-white truncate mt-1">New Accessory</p>
+                        <div class="flex items-center gap-3 text-[11px] mt-0.5">
+                            <span id="preview-price" class="font-black text-brand-500">PKR 0</span>
+                            <span id="preview-profit" class="text-emerald-400 font-semibold">Profit: PKR 0 (0%)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="applyPreset('30W GaN Fast Charger','Chargers',2400,1750,'🔌')" class="text-[10px] font-bold bg-[#171717] hover:bg-[#222] text-orange-300 border border-[#2c2c2c] px-2.5 py-1 rounded-lg">Preset: GaN Charger</button>
+                    <button type="button" onclick="applyPreset('MagSafe Clear Armor Case','Covers & Cases',1200,750,'🛡️')" class="text-[10px] font-bold bg-[#171717] hover:bg-[#222] text-orange-300 border border-[#2c2c2c] px-2.5 py-1 rounded-lg">Preset: MagSafe Case</button>
+                    <button type="button" onclick="applyPreset('ENC Wireless Buds Pro','Audio & Earbuds',3600,2650,'🎧')" class="text-[10px] font-bold bg-[#171717] hover:bg-[#222] text-orange-300 border border-[#2c2c2c] px-2.5 py-1 rounded-lg">Preset: ENC Buds</button>
+                </div>
+
+                <form id="add-product-form" onsubmit="saveNewProduct(event)" class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-300 mb-1">Product Name *</label>
+                            <input id="new-prod-name" type="text" required oninput="updateAddProductPreview()" placeholder="e.g. 65W PD Charger" class="w-full bg-[#141414] text-white text-xs px-3 py-2 rounded-xl border border-[#2b2b2b] focus:border-brand-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-300 mb-1">SKU / Model Code</label>
+                            <input id="new-prod-sku" type="text" placeholder="e.g. FK-CHG-65" class="w-full bg-[#141414] text-white text-xs px-3 py-2 rounded-xl border border-[#2b2b2b] focus:border-brand-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-300 mb-1">Category *</label>
+                            <select id="new-prod-category" onchange="updateAddProductPreview()" class="w-full bg-[#141414] text-white text-xs px-3 py-2 rounded-xl border border-[#2b2b2b] focus:border-brand-500 outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-300 mb-1">Stock Status</label>
+                            <select id="new-prod-stock" onchange="updateAddProductPreview()" class="w-full bg-[#141414] text-white text-xs px-3 py-2 rounded-xl border border-[#2b2b2b] focus:border-brand-500 outline-none">
+                                <option value="In Stock">In Stock</option>
+                                <option value="Low Stock">Low Stock</option>
+                                <option value="Out of Stock">Out of Stock</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-300 mb-1">Selling Price (PKR) *</label>
+                            <input id="new-prod-price" type="number" min="1" required oninput="updateAddProductPreview()" placeholder="1500" class="w-full bg-[#141414] text-white text-xs px-3 py-2 rounded-xl border border-[#2b2b2b] focus:border-brand-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-300 mb-1">Cost Price (PKR)</label>
+                            <input id="new-prod-cost" type="number" min="0" oninput="updateAddProductPreview()" placeholder="Auto 75%" class="w-full bg-[#141414] text-white text-xs px-3 py-2 rounded-xl border border-[#2b2b2b] focus:border-brand-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-300 mb-1">Icon / Emoji</label>
+                            <input id="new-prod-icon" type="text" value="🔌" oninput="updateAddProductPreview()" class="w-full bg-[#141414] text-white text-xs px-3 py-2 rounded-xl border border-[#2b2b2b] focus:border-brand-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setEmojiIcon('🔌')" class="px-2 py-1 rounded-lg bg-[#161616] border border-[#2a2a2a] text-xs">🔌</button>
+                        <button type="button" onclick="setEmojiIcon('🛡️')" class="px-2 py-1 rounded-lg bg-[#161616] border border-[#2a2a2a] text-xs">🛡️</button>
+                        <button type="button" onclick="setEmojiIcon('🎧')" class="px-2 py-1 rounded-lg bg-[#161616] border border-[#2a2a2a] text-xs">🎧</button>
+                        <button type="button" onclick="setEmojiIcon('🔋')" class="px-2 py-1 rounded-lg bg-[#161616] border border-[#2a2a2a] text-xs">🔋</button>
+                        <button type="button" onclick="setEmojiIcon('🎮')" class="px-2 py-1 rounded-lg bg-[#161616] border border-[#2a2a2a] text-xs">🎮</button>
+                        <button type="button" onclick="setEmojiIcon('📶')" class="px-2 py-1 rounded-lg bg-[#161616] border border-[#2a2a2a] text-xs">📶</button>
+                        <button type="button" onclick="setEmojiIcon('📺')" class="px-2 py-1 rounded-lg bg-[#161616] border border-[#2a2a2a] text-xs">📺</button>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-300 mb-1">Specs / Compatibility</label>
+                        <input id="new-prod-spec" type="text" placeholder="e.g. Fast PD + QC 3.0, 6-month warranty" class="w-full bg-[#141414] text-white text-xs px-3 py-2 rounded-xl border border-[#2b2b2b] focus:border-brand-500 outline-none">
+                    </div>
+
+                    <p id="add-product-error" class="hidden text-xs text-red-400 font-semibold"></p>
+
+                    <div class="pt-1 flex items-center gap-2">
+                        <button type="button" onclick="closeAddModal()" class="flex-1 bg-[#1a1a1a] hover:bg-[#262626] text-gray-200 font-bold text-xs py-2.5 rounded-xl transition">Cancel</button>
+                        <button type="submit" class="flex-1 bg-brand-500 hover:bg-brand-600 text-black font-extrabold text-xs py-2.5 rounded-xl transition shadow-[0_6px_18px_rgba(249,115,22,0.3)]">Save Product</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Sale Modal -->
+    <div id="customer-sale-modal" onclick="handleCustomerSaleBackdrop(event)" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+        <div class="w-full max-w-2xl bg-[#0f0f0f] border border-brand-500/40 rounded-2xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between px-4 py-3.5 bg-[#000000] border-b border-[#222222]">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white">Customer Sale &amp; Profit Desk</h3>
+                    <p class="text-[10px] text-gray-400">Cash, JazzCash, EasyPaisa, Online Transfer &amp; WhatsApp receipts</p>
+                </div>
+                <button type="button" onclick="closeCustomerSaleModal()" aria-label="Close Customer Sale Modal" class="w-8 h-8 rounded-xl bg-[#1a1a1a] hover:bg-[#262626] text-gray-300 hover:text-white flex items-center justify-center transition">✕</button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-4">
+                <!-- KPIs -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="bg-[#141414] border border-[#252525] rounded-xl p-2.5">
+                        <p class="text-[10px] text-gray-400 font-semibold">Total Sales</p>
+                        <p id="cs-kpi-sales" class="text-sm font-black text-white mt-0.5">PKR 0</p>
+                    </div>
+                    <div class="bg-[#141414] border border-[#252525] rounded-xl p-2.5">
+                        <p class="text-[10px] text-gray-400 font-semibold">Total Profit</p>
+                        <p id="cs-kpi-profit" class="text-sm font-black text-brand-500 mt-0.5">PKR 0</p>
+                    </div>
+                    <div class="bg-[#141414] border border-[#252525] rounded-xl p-2.5">
+                        <p class="text-[10px] text-gray-400 font-semibold">JazzCash / Online</p>
+                        <p id="cs-kpi-online" class="text-sm font-black text-orange-300 mt-0.5">PKR 0</p>
+                    </div>
+                    <div class="bg-[#141414] border border-[#252525] rounded-xl p-2.5">
+                        <p class="text-[10px] text-gray-400 font-semibold">Cash Sales</p>
+                        <p id="cs-kpi-cash" class="text-sm font-black text-emerald-400 mt-0.5">PKR 0</p>
+                    </div>
+                </div>
+
+                <!-- Sale Entry Form -->
+                <form id="customer-sale-form" onsubmit="recordCustomerSale(event)" class="bg-[#141414] border border-[#262626] rounded-2xl p-3 space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input id="cs-customer-name" type="text" required placeholder="Customer Name *" class="bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                        <input id="cs-phone" type="tel" required placeholder="Phone (03xx-xxxxxxx) *" class="bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                        <select id="cs-product-select" onchange="handleSaleProductSelect()" class="bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none"></select>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <input id="cs-item-name" type="text" required placeholder="Item Name *" class="sm:col-span-2 bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                        <input id="cs-qty" type="number" min="1" value="1" required oninput="updateSaleProfitPreview()" placeholder="Qty" class="bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                        <select id="cs-payment" onchange="toggleSaleRefField()" class="bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                            <option value="Cash">Cash</option>
+                            <option value="JazzCash">JazzCash</option>
+                            <option value="EasyPaisa">EasyPaisa</option>
+                            <option value="Online Transfer">Online Transfer</option>
+                            <option value="WhatsApp COD">WhatsApp COD</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input id="cs-sell-price" type="number" min="1" required oninput="updateSaleProfitPreview()" placeholder="Sell Price / Unit *" class="bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                        <input id="cs-cost-price" type="number" min="0" oninput="updateSaleProfitPreview()" placeholder="Cost Price / Unit" class="bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                        <input id="cs-ref-id" type="text" placeholder="JazzCash / Txn Ref ID" class="hidden bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span id="cs-profit-preview" class="text-xs font-bold text-emerald-400">Est. Profit: PKR 0</span>
+                        <button type="submit" class="bg-brand-500 hover:bg-brand-600 text-black font-extrabold text-xs px-4 py-2 rounded-xl transition">Save Sale</button>
+                    </div>
+                    <p id="cs-error" class="hidden text-xs text-red-400 font-semibold"></p>
+                </form>
+
+                <!-- History Header -->
+                <div class="flex items-center justify-between">
+                    <h4 class="text-xs font-extrabold text-gray-300 uppercase tracking-wider">Recent Customer Sales</h4>
+                    <button type="button" onclick="clearCustomerSales()" class="text-[11px] font-bold text-red-400 hover:text-red-300">Clear All</button>
+                </div>
+                <div id="customer-sales-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shop Outs Modal -->
+    <div id="shop-outs-modal" onclick="handleShopOutsBackdrop(event)" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+        <div class="w-full max-w-xl bg-[#0f0f0f] border border-brand-500/40 rounded-2xl overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between px-4 py-3.5 bg-[#000000] border-b border-[#222222]">
+                <div>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white">Shop Outs &amp; Daily Expenses</h3>
+                    <p class="text-[10px] text-gray-400">Track tea, rent, bills, courier &amp; restock payouts</p>
+                </div>
+                <button type="button" onclick="closeShopOutsModal()" aria-label="Close Shop Outs Modal" class="w-8 h-8 rounded-xl bg-[#1a1a1a] hover:bg-[#262626] text-gray-300 hover:text-white flex items-center justify-center transition">✕</button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-3.5">
+                <div class="bg-[#141414] border border-brand-500/30 rounded-xl p-3 flex items-center justify-between">
+                    <span class="text-xs font-bold text-gray-300">Total Shop Outs</span>
+                    <span id="shop-outs-total" class="text-base font-black text-brand-500">PKR 0</span>
+                </div>
+
+                <form id="shop-outs-form" onsubmit="addShopOut(event)" class="bg-[#141414] border border-[#262626] rounded-2xl p-3 space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input id="so-amount" type="number" min="1" required placeholder="Amount (PKR) *" class="bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                        <select id="so-type" class="bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                            <option value="Restock">Restock</option>
+                            <option value="Bills & Rent">Bills &amp; Rent</option>
+                            <option value="Tea & Staff">Tea &amp; Staff</option>
+                            <option value="Courier">Courier</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <input id="so-reason" type="text" required placeholder="Reason / Note (e.g. Cable stock, electricity bill) *" class="w-full bg-[#0d0d0d] text-white text-xs px-3 py-2 rounded-xl border border-[#2a2a2a] focus:border-brand-500 outline-none">
+                    <div class="flex items-center justify-between">
+                        <button type="button" onclick="clearShopOuts()" class="text-[11px] font-bold text-red-400 hover:text-red-300">Clear All</button>
+                        <button type="submit" class="bg-brand-500 hover:bg-brand-600 text-black font-extrabold text-xs px-4 py-2 rounded-xl transition">+ Add Expense</button>
+                    </div>
+                </form>
+
+                <div id="shop-outs-list" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SHOP_WHATSAPP_NUMBER = '923228485718';
+        const STORAGE_KEY = 'fk_orange_products_v1';
+        const SHOP_OUTS_KEY = 'fk_orange_shop_outs_v1';
+        const CUSTOMER_SALES_KEY = 'fk_orange_customer_sales_v1';
+        const PIN_STORAGE_KEY = 'fk_orange_pin_v1';
+        const DEFAULT_PIN = '1234';
+
+        const CATEGORIES = [
+            'All',
+            'Chargers',
+            'Data Cables',
+            'Covers & Cases',
+            'Professional Care',
+            'Audio & Earbuds',
+            'Power Banks & More',
+            'Gaming & Game Sticks',
+            'Computer Accessories',
+            'Camera Lens & Speakers',
+            'Routers & Networking',
+            'Ring Lights & Stands',
+            'Converters & OTG',
+            'Keypad Phones',
+            'TV Boxes'
+        ];
+
+        const CATEGORY_ICONS = {
+            'All': '▦',
+            'Chargers': '🔌',
+            'Data Cables': '🧵',
+            'Covers & Cases': '🛡️',
+            'Professional Care': '🧼',
+            'Audio & Earbuds': '🎧',
+            'Power Banks & More': '🔋',
+            'Gaming & Game Sticks': '🎮',
+            'Computer Accessories': '⌨️',
+            'Camera Lens & Speakers': '🔊',
+            'Routers & Networking': '📶',
+            'Ring Lights & Stands': '💡',
+            'Converters & OTG': '🔄',
+            'Keypad Phones': '📞',
+            'TV Boxes': '📺'
+        };
+
+        // 56 initial realistic products across all 14 categories (4 per category)
+        const PRODUCTS = [
+            // 1. Chargers
+            { id: 101, sku: 'FK-CHG-01', name: '20W USB-C PD Fast Charger', category: 'Chargers', price: 1450, costPrice: 1050, stock: 'In Stock', icon: '🔌', spec: 'iPhone & Android PD 3.0 fast brick' },
+            { id: 102, sku: 'FK-CHG-02', name: '33W Turbo Charge Adapter', category: 'Chargers', price: 1850, costPrice: 1350, stock: 'In Stock', icon: '⚡', spec: 'Xiaomi / Redmi / Poco turbo output' },
+            { id: 103, sku: 'FK-CHG-03', name: '65W Dual Port GaN Charger', category: 'Chargers', price: 3200, costPrice: 2450, stock: 'In Stock', icon: '🔌', spec: 'USB-C + USB-A compact GaN tech' },
+            { id: 104, sku: 'FK-CHG-04', name: 'Dual USB Car Fast Charger', category: 'Chargers', price: 950, costPrice: 650, stock: 'Low Stock', icon: '🚗', spec: '12V/24V LED ring vehicle adapter' },
+            // 2. Data Cables
+            { id: 201, sku: 'FK-CBL-01', name: 'Type-C to Type-C 100W Cable', category: 'Data Cables', price: 950, costPrice: 620, stock: 'In Stock', icon: '🧵', spec: 'Braided 1.2m PD fast sync cable' },
+            { id: 202, sku: 'FK-CBL-02', name: 'USB-C to Lightning PD Cable', category: 'Data Cables', price: 1100, costPrice: 720, stock: 'In Stock', icon: '🔗', spec: 'Reinforced tip fast charge cable' },
+            { id: 203, sku: 'FK-CBL-03', name: '6A SuperVOOC Type-C Cable', category: 'Data Cables', price: 780, costPrice: 500, stock: 'In Stock', icon: '🧵', spec: 'High-current thick copper core' },
+            { id: 204, sku: 'FK-CBL-04', name: 'Micro USB Braided Data Cable', category: 'Data Cables', price: 450, costPrice: 280, stock: 'In Stock', icon: '🔗', spec: 'Tangle-free 1m durable lead' },
+            // 3. Covers & Cases
+            { id: 301, sku: 'FK-COV-01', name: 'MagSafe Clear Armor Case', category: 'Covers & Cases', price: 1250, costPrice: 800, stock: 'In Stock', icon: '🛡️', spec: 'Magnetic ring + shock corners' },
+            { id: 302, sku: 'FK-COV-02', name: 'Liquid Silicone Soft Cover', category: 'Covers & Cases', price: 850, costPrice: 520, stock: 'In Stock', icon: '📱', spec: 'Microfiber lining matte finish' },
+            { id: 303, sku: 'FK-COV-03', name: 'Camera Lens Guard Bumper Case', category: 'Covers & Cases', price: 1100, costPrice: 700, stock: 'In Stock', icon: '🛡️', spec: 'Raised bezel + kickstand support' },
+            { id: 304, sku: 'FK-COV-04', name: 'Carbon Fiber Rugged Case', category: 'Covers & Cases', price: 980, costPrice: 640, stock: 'Low Stock', icon: '📱', spec: 'Drop-tested slim armor shell' },
+            // 4. Professional Care
+            { id: 401, sku: 'FK-CAR-01', name: '9H Privacy Tempered Glass', category: 'Professional Care', price: 650, costPrice: 380, stock: 'In Stock', icon: '🧼', spec: 'Anti-spy 28-deg edge-to-edge' },
+            { id: 402, sku: 'FK-CAR-02', name: 'UV Curved Glass Kit', category: 'Professional Care', price: 1400, costPrice: 950, stock: 'In Stock', icon: '✨', spec: 'Full adhesive + UV curing lamp' },
+            { id: 403, sku: 'FK-CAR-03', name: 'Screen & Lens Cleaning Kit', category: 'Professional Care', price: 550, costPrice: 320, stock: 'In Stock', icon: '🧴', spec: 'Spray mist + microfiber cloth' },
+            { id: 404, sku: 'FK-CAR-04', name: 'Hydrogel Matte Film Pack', category: 'Professional Care', price: 700, costPrice: 410, stock: 'In Stock', icon: '🧼', spec: 'Self-healing anti-glare finish' },
+            // 5. Audio & Earbuds
+            { id: 501, sku: 'FK-AUD-01', name: 'ENC Wireless Earbuds Pro', category: 'Audio & Earbuds', price: 3400, costPrice: 2500, stock: 'In Stock', icon: '🎧', spec: 'Low latency + 30hr case backup' },
+            { id: 502, sku: 'FK-AUD-02', name: 'Neckband Bass Wireless', category: 'Audio & Earbuds', price: 1950, costPrice: 1380, stock: 'In Stock', icon: '🎶', spec: 'Magnetic buds + fast charge' },
+            { id: 503, sku: 'FK-AUD-03', name: 'Type-C Wired Handsfree', category: 'Audio & Earbuds', price: 750, costPrice: 470, stock: 'In Stock', icon: '🎧', spec: 'In-line mic + clear voice call' },
+            { id: 504, sku: 'FK-AUD-04', name: 'Over-Ear Studio Bluetooth', category: 'Audio & Earbuds', price: 4200, costPrice: 3150, stock: 'Low Stock', icon: '🎼', spec: 'Soft cushions + AUX & BT mode' },
+            // 6. Power Banks & More
+            { id: 601, sku: 'FK-PWR-01', name: '10000mAh 22.5W Power Bank', category: 'Power Banks & More', price: 3900, costPrice: 2950, stock: 'In Stock', icon: '🔋', spec: 'LED % display + PD output' },
+            { id: 602, sku: 'FK-PWR-02', name: '20000mAh Fast Charge Bank', category: 'Power Banks & More', price: 5800, costPrice: 4500, stock: 'In Stock', icon: '🔋', spec: 'Triple output + airline safe' },
+            { id: 603, sku: 'FK-PWR-03', name: '5000mAh MagSafe Snap Bank', category: 'Power Banks & More', price: 3500, costPrice: 2600, stock: 'In Stock', icon: '🧲', spec: 'Wireless snap-on slim pack' },
+            { id: 604, sku: 'FK-PWR-04', name: 'Smart Watch Ultra Strap Pack', category: 'Power Banks & More', price: 1150, costPrice: 720, stock: 'In Stock', icon: '⌚', spec: '42/44/49mm ocean & alpine bands' },
+            // 7. Gaming & Game Sticks
+            { id: 701, sku: 'FK-GAM-01', name: '4K Retro Game Stick (20k+)', category: 'Gaming & Game Sticks', price: 4600, costPrice: 3450, stock: 'In Stock', icon: '🎮', spec: 'Dual 2.4GHz wireless gamepads' },
+            { id: 702, sku: 'FK-GAM-02', name: 'Magnetic Phone Cooler Fan', category: 'Gaming & Game Sticks', price: 2100, costPrice: 1500, stock: 'In Stock', icon: '❄️', spec: 'Semiconductor rapid chill RGB' },
+            { id: 703, sku: 'FK-GAM-03', name: '6-Finger PUBG Gaming Triggers', category: 'Gaming & Game Sticks', price: 950, costPrice: 590, stock: 'In Stock', icon: '🕹️', spec: 'Capacitive alloy pulse buttons' },
+            { id: 704, sku: 'FK-GAM-04', name: 'Mobile Gamepad Controller', category: 'Gaming & Game Sticks', price: 2850, costPrice: 2050, stock: 'Low Stock', icon: '🎮', spec: 'Bluetooth stretch grip + Hall stick' },
+            // 8. Computer Accessories
+            { id: 801, sku: 'FK-CMP-01', name: 'Wireless Silent Mouse', category: 'Computer Accessories', price: 1200, costPrice: 780, stock: 'In Stock', icon: '🖱️', spec: '2.4GHz USB receiver + DPI switch' },
+            { id: 802, sku: 'FK-CMP-02', name: '6-in-1 USB-C Hub Adapter', category: 'Computer Accessories', price: 3100, costPrice: 2250, stock: 'In Stock', icon: '💻', spec: 'HDMI 4K + USB 3.0 + SD card' },
+            { id: 803, sku: 'FK-CMP-03', name: 'Compact Wireless Keyboard', category: 'Computer Accessories', price: 2450, costPrice: 1750, stock: 'In Stock', icon: '⌨️', spec: 'Low-profile keys for PC & tablet' },
+            { id: 804, sku: 'FK-CMP-04', name: 'Extended Desk Mousepad XL', category: 'Computer Accessories', price: 1100, costPrice: 690, stock: 'In Stock', icon: '🖥️', spec: 'Stitched edges + non-slip base' },
+            // 9. Camera Lens & Speakers
+            { id: 901, sku: 'FK-SPK-01', name: 'Portable RGB Mini Speaker', category: 'Camera Lens & Speakers', price: 2250, costPrice: 1600, stock: 'In Stock', icon: '🔊', spec: 'Bluetooth 5.3 + TWS pairing' },
+            { id: 902, sku: 'FK-SPK-02', name: 'Sapphire Camera Lens Ring Set', category: 'Camera Lens & Speakers', price: 650, costPrice: 360, stock: 'In Stock', icon: '📷', spec: 'Anti-flare individual lens covers' },
+            { id: 903, sku: 'FK-SPK-03', name: 'Wireless Lavalier Vlog Mic', category: 'Camera Lens & Speakers', price: 2900, costPrice: 2050, stock: 'In Stock', icon: '🎙️', spec: 'Noise reduction Type-C/Lightning' },
+            { id: 904, sku: 'FK-SPK-04', name: 'Waterproof Shower Speaker', category: 'Camera Lens & Speakers', price: 1650, costPrice: 1120, stock: 'Out of Stock', icon: '🔉', spec: 'Suction mount + punchy bass' },
+            // 10. Routers & Networking
+            { id: 1001, sku: 'FK-NET-01', name: '4G LTE Pocket WiFi Router', category: 'Routers & Networking', price: 6900, costPrice: 5400, stock: 'In Stock', icon: '📶', spec: 'SIM unlocked + 10-user hotspot' },
+            { id: 1002, sku: 'FK-NET-02', name: 'Dual-Band WiFi Range Extender', category: 'Routers & Networking', price: 2750, costPrice: 1980, stock: 'In Stock', icon: '📡', spec: '1200Mbps wall-plug booster' },
+            { id: 1003, sku: 'FK-NET-03', name: 'Cat6 Gigabit Patch Cable 5m', category: 'Routers & Networking', price: 850, costPrice: 520, stock: 'In Stock', icon: '🔌', spec: 'Snagless RJ45 LAN cable' },
+            { id: 1004, sku: 'FK-NET-04', name: 'USB WiFi Nano Adapter', category: 'Routers & Networking', price: 900, costPrice: 560, stock: 'In Stock', icon: '📶', spec: 'Plug-and-play PC receiver' },
+            // 11. Ring Lights & Stands
+            { id: 1101, sku: 'FK-LGT-01', name: '10" LED Ring Light + Tripod', category: 'Ring Lights & Stands', price: 2350, costPrice: 1650, stock: 'In Stock', icon: '💡', spec: '3 color modes + remote shutter' },
+            { id: 1102, sku: 'FK-LGT-02', name: 'All-in-One Selfie Stick Tripod', category: 'Ring Lights & Stands', price: 1550, costPrice: 1020, stock: 'In Stock', icon: '🤳', spec: 'Extendable aluminum + BT clicker' },
+            { id: 1103, sku: 'FK-LGT-03', name: 'Foldable Desk Phone Stand', category: 'Ring Lights & Stands', price: 890, costPrice: 530, stock: 'In Stock', icon: '📐', spec: 'Dual-hinge weighted alloy base' },
+            { id: 1104, sku: 'FK-LGT-04', name: 'AC Gravity Car Vent Mount', category: 'Ring Lights & Stands', price: 920, costPrice: 550, stock: 'Low Stock', icon: '🚗', spec: 'One-hand lock clamp' },
+            // 12. Converters & OTG
+            { id: 1201, sku: 'FK-OTG-01', name: 'USB 3.0 Type-C OTG Adapter', category: 'Converters & OTG', price: 420, costPrice: 240, stock: 'In Stock', icon: '🔄', spec: 'Flash drive & mouse support' },
+            { id: 1202, sku: 'FK-OTG-02', name: 'Type-C to 3.5mm DAC Audio', category: 'Converters & OTG', price: 780, costPrice: 460, stock: 'In Stock', icon: '🎵', spec: 'Hi-Fi headphone dongle' },
+            { id: 1203, sku: 'FK-OTG-03', name: 'HDMI to VGA Display Converter', category: 'Converters & OTG', price: 1150, costPrice: 740, stock: 'In Stock', icon: '🖥️', spec: '1080p projector & monitor link' },
+            { id: 1204, sku: 'FK-OTG-04', name: 'Multi Card Reader USB-C/USB', category: 'Converters & OTG', price: 690, costPrice: 400, stock: 'In Stock', icon: '💾', spec: 'SD & TF dual slot reader' },
+            // 13. Keypad Phones
+            { id: 1301, sku: 'FK-KPD-01', name: 'Dual SIM Keypad Classic', category: 'Keypad Phones', price: 3600, costPrice: 2850, stock: 'In Stock', icon: '📞', spec: 'Torchlight + FM radio + PTA ready' },
+            { id: 1302, sku: 'FK-KPD-02', name: 'Big Battery Bar Phone 3000mAh', category: 'Keypad Phones', price: 4400, costPrice: 3500, stock: 'In Stock', icon: '☎️', spec: 'Long standby + loud speaker' },
+            { id: 1303, sku: 'FK-KPD-03', name: 'Flip Style Mini Keypad', category: 'Keypad Phones', price: 5200, costPrice: 4100, stock: 'Low Stock', icon: '📱', spec: 'Compact clamshell + speed dial' },
+            { id: 1304, sku: 'FK-KPD-04', name: 'Senior Voice Keypad Mobile', category: 'Keypad Phones', price: 3950, costPrice: 3100, stock: 'In Stock', icon: '📞', spec: 'Large keys + SOS button' },
+            // 14. TV Boxes
+            { id: 1401, sku: 'FK-TVB-01', name: '4K Android Smart TV Box', category: 'TV Boxes', price: 8900, costPrice: 7100, stock: 'In Stock', icon: '📺', spec: 'Voice remote + WiFi + HDMI' },
+            { id: 1402, sku: 'FK-TVB-02', name: 'Wireless 4K TV Display Dongle', category: 'TV Boxes', price: 2650, costPrice: 1850, stock: 'In Stock', icon: '📡', spec: 'Miracast & AirPlay screen mirror' },
+            { id: 1403, sku: 'FK-TVB-03', name: 'Air Mouse Mini Keyboard', category: 'TV Boxes', price: 1850, costPrice: 1250, stock: 'In Stock', icon: '🎮', spec: 'Gyro pointer for Android TV' },
+            { id: 1404, sku: 'FK-TVB-04', name: '4K HDR Streaming Stick', category: 'TV Boxes', price: 6400, costPrice: 4950, stock: 'In Stock', icon: '📺', spec: 'Compact plug-in media player' }
+        ];
+
+        const DEFAULT_PRODUCT_IDS = new Set(PRODUCTS.map(p => p.id));
+
+        // Application State
+        let catalog = [];
+        let cart = [];
+        let shopOuts = [];
+        let customerSales = [];
+        let activeCategory = 'All';
+        let categorySearchQuery = '';
+        let searchQuery = '';
+        let stockFilter = 'ALL';
+        let so
